@@ -1,0 +1,15 @@
+{
+  "ref": "refs/heads/main",
+  "repository": {
+    "id": 1,
+    "name": "helpdesk-it-kampus",
+    "full_name": "argaulyaa/helpdesk-it-kampus",
+    "url": "https://github.com/argaulyaa/helpdesk-it-kampus.git",
+    "html_url": "https://github.com/argaulyaa/helpdesk-it-kampus.git",
+    "owner": { "name": "argaulyaa", "login": "argaulyaa" }
+  },
+  "commits": [
+    { "id": "ebbdf0d", "message": "test_auto_trigger_polling", "url": "https://github.com/argaulyaa/helpdesk-it-kampus/commit/ebbdf0d" }
+  ],
+  "sender": { "login": "argaulyaa" }
+}
