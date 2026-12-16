@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Database (disimpan di Docker named volume, bukan di repo)
+*.db
+*.db-wal
+*.db-shm
+
+# Lingkungan & log
+.env
+*.log
+results/*.log
+
+# Editor / OS
+.DS_Store
+.idea/
+.vscode/

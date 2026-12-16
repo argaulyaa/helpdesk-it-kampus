@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Helpdesk Tiket Gangguan IT Kampus</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Helpdesk Tiket Gangguan IT Kampus</h1>
+      <p>Laporan kendala perangkat &amp; pemantauan penanganan</p>
+    </div>
+    <div class="health" id="health">
+      <span class="dot"></span>
+      <span id="health-text">Mengecek layanan…</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>Buat Laporan Baru</h2>
+      <form id="ticket-form">
+        <div class="grid">
+          <label>Judul kendala
+            <input id="f-title" name="title" required minlength="5"
+                   placeholder="Contoh: WiFi Lab R404 tidak bisa konek">
+          </label>
+          <label>Pelapor
+            <input id="f-reporter" name="reporter" required placeholder="Nama mahasiswa">
+          </label>
+          <label>Unit / Lokasi
+            <input id="f-unit" name="unit" required placeholder="Contoh: Lab R404">
+          </label>
+          <label>Prioritas
+            <select id="f-priority" name="priority" required>
+              <option value="Low">Low</option>
+              <option value="Medium" selected>Medium</option>
+              <option value="High">High</option>
+            </select>
+          </label>
+        </div>
+        <button type="submit" class="primary">Kirim Tiket</button>
+        <span id="form-message" class="message" role="status"></span>
+      </form>
+    </section>
+
+    <section class="card">
+      <div class="section-head">
+        <h2>Daftar Tiket</h2>
+        <div class="filters">
+          <label>Status
+            <select id="filter-status">
+              <option value="">Semua</option>
+              <option value="Open">Open</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Resolved">Resolved</option>
+            </select>
+          </label>
+          <label>Prioritas
+            <select id="filter-priority">
+              <option value="">Semua</option>
+              <option value="Low">Low</option>
+              <option value="Medium">Medium</option>
+              <option value="High">High</option>
+            </select>
+          </label>
+          <button type="button" id="refresh">Muat Ulang</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th><th>Kendala</th><th>Pelapor</th><th>Unit</th>
+              <th>Prioritas</th><th>Status</th><th>Ditangani Oleh</th><th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="ticket-rows">
+            <tr><td colspan="8" class="empty">Belum ada tiket.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer>Hosted lewat Nginx · Backend Flask · Data di Docker Named Volume</footer>
+  <script src="app.js"></script>
+</body>
+</html>
