@@ -239,6 +239,21 @@ Distribusi **10 : 10** membuktikan Nginx Round Robin membagi traffic secara mera
 
 > Untuk simulasi webhook tanpa internet: `curl -X POST http://localhost:8090/github-webhook/`.
 
+Perintah menjalankan Jenkins container di VM:
+
+```bash
+docker build -t jenkins-uas:local -f jenkins/Dockerfile jenkins
+docker run -d --name jenkins-uas -p 8090:8080 -p 50001:50000 \
+  -e JENKINS_HOME=/home/ubuntu/jenkins-uas-home \
+  -v /home/ubuntu/jenkins-uas-home:/home/ubuntu/jenkins-uas-home \
+  -v /var/run/docker.sock:/var/run/docker.sock \
+  -v /usr/bin/docker:/usr/bin/docker:ro \
+  -v /usr/libexec/docker/cli-plugins:/usr/libexec/docker/cli-plugins:ro \
+  -v /home/ubuntu/.git-credentials:/home/ubuntu/.git-credentials:ro \
+  --group-add 123 --add-host=host.docker.internal:host-gateway \
+  jenkins-uas:local
+```
+
 ---
 
 ## 9. Video Demo (6–8 Menit) — Storyboard
