@@ -227,9 +227,17 @@ Distribusi **10 : 10** membuktikan Nginx Round Robin membagi traffic secara mera
 | 3 | Build & Scale Deploy | `docker compose up -d --build --scale backend=2` |
 | 4 | Health Check Verification | `curl -f http://localhost:8081/health` |
 
-**Integrasi GitHub:** Jenkins memakai **Personal Access Token (PAT)** untuk mengakses repo, dan repo memasang **GitHub Webhook** yang menuju `<URL_JENKINS>/github-webhook/` sehingga `git push` memicu build otomatis.  
+**Implementasi di VM lab:**
 
-> ⚠️ Jenkins harus dapat diakses dari internet agar webhook sampai — siapkan VM/cloud atau tunnel (ngrok) untuk demonstrasi.
+- Jenkins berjalan sebagai container `jenkins-uas` di **`http://localhost:8090`** (Jenkins lama di `8080` tetap aktif). Job bernama **`helpdesk-uas`**, pipeline diambil dari `Jenkinsfile` pada branch `main`.
+- PAT tersimpan sebagai Jenkins credential ber-ID `github-pat` (tidak ditulis di repo).
+- Compose memakai `COMPOSE_PROJECT_NAME=helpdesk-it-kampus` agar workspace Jenkins memakai stack & named volume yang sama dengan deployment lokal.
+- Health check memakai `http://host.docker.internal:8081/health` karena Jenkins berada di dalam container.
+- **Build manual:** `SUCCESS` (keempat stage hijau).
+- **Pemicu otomatis:** GitHub Push Trigger dipasang pada job, dengan fallback `SCM polling` tiap menit (`H/1 * * * *`) agar `git push` tetap memicu deploy otomatis bila tunnel publik sedang tidak tersedia.
+- Webhook GitHub: `<URL_TUNNEL>/github-webhook/`. Tunnel Cloudflare quick sempat terkena rate limit (HTTP 429), sehingga URL final dicatat di video demo saat tunnel aktif.
+
+> Untuk simulasi webhook tanpa internet: `curl -X POST http://localhost:8090/github-webhook/`.
 
 ---
 
@@ -264,5 +272,5 @@ Distribusi **10 : 10** membuktikan Nginx Round Robin membagi traffic secara mera
 | 2 | Docker Compose + Nginx | ✅ Selesai — LB 10:10 (2 replika), 6:6:6 (3 replika) |
 | 3 | Frontend UI | ✅ Selesai — CRUD + filter via `fetch()` |
 | 4 | Scale + k6 (25%) | ✅ Selesai — tabel benchmark terisi, semua threshold lolos |
-| 5 | Jenkins CI/CD | ⬜ Belum |
+| 5 | Jenkins CI/CD | ✅ Selesai — 4 stage SUCCESS, auto-trigger aktif |
 | 6 | Dokumentasi + video | ⬜ Belum |

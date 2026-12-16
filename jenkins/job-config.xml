@@ -9,6 +9,7 @@
       <userRemoteConfigs>
         <hudson.plugins.git.UserRemoteConfig>
           <url>https://github.com/argaulyaa/helpdesk-it-kampus.git</url>
+          <credentialsId>github-pat</credentialsId>
         </hudson.plugins.git.UserRemoteConfig>
       </userRemoteConfigs>
       <branches>
@@ -25,6 +26,10 @@
     <com.cloudbees.jenkins.GitHubPushTrigger plugin="github">
       <spec></spec>
     </com.cloudbees.jenkins.GitHubPushTrigger>
+    <!-- Fallback otomatis bila tunnel publik untuk webhook tidak tersedia. -->
+    <hudson.triggers.SCMTrigger>
+      <spec>H/1 * * * *</spec>
+    </hudson.triggers.SCMTrigger>
   </triggers>
   <disabled>false</disabled>
 </flow-definition>
