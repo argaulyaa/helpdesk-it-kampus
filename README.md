@@ -235,9 +235,11 @@ Distribusi **10 : 10** membuktikan Nginx Round Robin membagi traffic secara mera
 - Health check memakai `http://host.docker.internal:8081/health` karena Jenkins berada di dalam container.
 - **Build manual:** `SUCCESS` (keempat stage hijau).
 - **Pemicu otomatis:** GitHub Push Trigger dipasang pada job, dengan fallback `SCM polling` tiap menit (`H/1 * * * *`) agar `git push` tetap memicu deploy otomatis bila tunnel publik sedang tidak tersedia.
-- Webhook GitHub: `<URL_TUNNEL>/github-webhook/`. Tunnel Cloudflare quick sempat terkena rate limit (HTTP 429), sehingga URL final dicatat di video demo saat tunnel aktif.
+- **Webhook GitHub terdaftar** (hook ID `725913017`, event `push`) ke `https://approval-mirrors-dam-airport.trycloudflare.com/github-webhook/`.
+- Pembuktian trigger otomatis: build **#1** dijalankan manual, build **#2** dipicu oleh event webhook (`SCM changes detected in helpdesk-uas. Triggering #2`) dan berakhir `SUCCESS`. Karena jalur tunnel publik sedang terblokir dari VM, event push disimulasikan dengan payload asli lewat `bash tests/simulate_webhook.sh`.
+- Jika URL tunnel berganti saat demo, perbarui webhook di GitHub (`Settings → Webhooks → Edit`) atau daftarkan ulang dengan API. Endpoint Jenkins tetap `<host>:8090/github-webhook/`.
 
-> Untuk simulasi webhook tanpa internet: `curl -X POST http://localhost:8090/github-webhook/`.
+> Simulasi webhook lokal: `bash tests/simulate_webhook.sh` (mengirim header `X-GitHub-Event: push` + payload lengkap termasuk `pusher`).
 
 Perintah menjalankan Jenkins container di VM:
 

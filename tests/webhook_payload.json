@@ -8,6 +8,12 @@
     "html_url": "https://github.com/argaulyaa/helpdesk-it-kampus.git",
     "owner": { "name": "argaulyaa", "login": "argaulyaa" }
   },
+  "pusher": { "name": "argaulyaa", "email": "argaulyaa@users.noreply.github.com" },
+  "head_commit": {
+    "id": "ebbdf0d",
+    "message": "test_auto_trigger_polling",
+    "url": "https://github.com/argaulyaa/helpdesk-it-kampus/commit/ebbdf0d"
+  },
   "commits": [
     { "id": "ebbdf0d", "message": "test_auto_trigger_polling", "url": "https://github.com/argaulyaa/helpdesk-it-kampus/commit/ebbdf0d" }
   ],
