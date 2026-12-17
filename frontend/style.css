@@ -203,8 +203,7 @@ p { margin: 0; }
 .card-head .section-desc { margin-top: var(--space-2); }
 
 .login-card { max-width: 560px; margin: 6vh auto; }
-.login-card h2 { margin-bottom: var(--space-2); }
-.login-card .section-desc { margin-bottom: var(--space-6); }
+.login-card h2 { margin-bottom: var(--space-6); }
 
 /* ── Metrics ──────────────────────────────────────────────────── */
 .metrics {
