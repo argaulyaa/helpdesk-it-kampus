@@ -3,59 +3,94 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark light">
   <title>Helpdesk Tiket Gangguan IT Kampus</title>
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
-  <header>
-    <div>
-      <h1>Helpdesk Tiket Gangguan IT Kampus</h1>
-      <p>Laporan kendala perangkat &amp; pemantauan penanganan</p>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h11A2.5 2.5 0 0 1 20 7.5v2a2.5 2.5 0 0 0 0 5v2a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5v-2a2.5 2.5 0 0 0 0-5z"/>
+          <path d="M12 5v2m0 3v2m0 3v2m0 3v-2" stroke-dasharray="2 3"/>
+        </svg>
+      </span>
+      <div class="brand-copy">
+        <h1>Helpdesk Tiket Gangguan IT Kampus</h1>
+        <p>Laporan kendala perangkat &amp; pemantauan penanganan</p>
+      </div>
     </div>
-    <div class="header-actions">
+
+    <div class="topbar-actions">
+      <button type="button" id="theme-toggle" class="btn ghost btn-icon" aria-label="Ganti tema">☾ Gelap</button>
       <div class="user-panel" id="user-panel" hidden>
-        <span id="user-label"></span>
-        <button type="button" id="logout">Keluar</button>
+        <span class="avatar" id="user-avatar" aria-hidden="true">A</span>
+        <span id="user-label" class="user-label"></span>
+        <button type="button" id="logout" class="btn ghost">Keluar</button>
       </div>
     </div>
   </header>
 
-  <main>
+  <main class="page">
     <section class="card login-card" id="login-card">
-      <h2>Masuk ke Helpdesk</h2>
+      <p class="overline">AKSES HELPDESK</p>
+      <h2>Masuk ke workspace</h2>
+      <p class="section-desc">Gunakan akun pelapor untuk mengirim laporan, atau akun admin untuk menangani tiket.</p>
       <form id="login-form">
-        <div class="grid">
-          <label>Username
+        <div class="form-grid">
+          <label class="field">Username
             <input id="login-username" name="username" required autocomplete="username" placeholder="reporter atau admin">
           </label>
-          <label>Password
+          <label class="field">Password
             <input id="login-password" name="password" type="password" required autocomplete="current-password">
           </label>
         </div>
-        <button type="submit" class="primary">Masuk</button>
-        <span id="login-message" class="message" role="status"></span>
+        <div class="form-actions">
+          <button type="submit" class="btn primary">Masuk</button>
+          <span id="login-message" class="form-message" role="status"></span>
+        </div>
       </form>
-      <p class="hint">Akun demo: <code>reporter</code> / <code>reporter123</code> · <code>admin</code> / <code>admin123</code></p>
+      <div class="credential-hint">
+        <span>Akun demo</span>
+        <code>reporter / reporter123</code>
+        <code>admin / admin123</code>
+      </div>
     </section>
 
     <div id="app-content" hidden>
-      <p class="role-note" id="role-note"></p>
+      <section class="page-intro">
+        <div>
+          <p class="overline">WORKSPACE TIKET</p>
+          <h2>Ringkasan gangguan</h2>
+          <p class="section-desc">Pantau laporan masuk dan alur penanganannya dalam satu tempat.</p>
+        </div>
+      </section>
 
-      <section class="card">
-        <h2>Buat Laporan Baru</h2>
+      <section class="metrics" id="metrics" aria-label="Ringkasan tiket"></section>
+
+      <p class="notice" id="role-note"></p>
+
+      <section class="card" id="create-panel">
+        <div class="card-head">
+          <div>
+            <h2>Buat laporan baru</h2>
+            <p class="section-desc">Jelaskan kendala dan lokasi perangkat agar mudah ditindaklanjuti.</p>
+          </div>
+        </div>
         <form id="ticket-form">
-          <div class="grid">
-            <label>Judul kendala
+          <div class="form-grid">
+            <label class="field">Judul kendala
               <input id="f-title" name="title" required minlength="5"
                      placeholder="Contoh: WiFi Lab R404 tidak bisa konek">
             </label>
-            <label>Pelapor
+            <label class="field">Pelapor
               <input id="f-reporter" name="reporter" required placeholder="Nama mahasiswa">
             </label>
-            <label>Unit / Lokasi
+            <label class="field">Unit / lokasi
               <input id="f-unit" name="unit" required placeholder="Contoh: Lab R404">
             </label>
-            <label>Prioritas
+            <label class="field">Prioritas
               <select id="f-priority" name="priority" required>
                 <option value="Low">Low</option>
                 <option value="Medium" selected>Medium</option>
@@ -63,16 +98,21 @@
               </select>
             </label>
           </div>
-          <button type="submit" class="primary">Kirim Tiket</button>
-          <span id="form-message" class="message" role="status"></span>
+          <div class="form-actions">
+            <button type="submit" class="btn primary">Kirim tiket</button>
+            <span id="form-message" class="form-message" role="status"></span>
+          </div>
         </form>
       </section>
 
-      <section class="card">
-        <div class="section-head">
-          <h2>Daftar Tiket</h2>
+      <section class="card" id="list-panel">
+        <div class="card-head">
+          <div>
+            <h2>Daftar tiket</h2>
+            <p class="section-desc">Filter berdasarkan status atau prioritas.</p>
+          </div>
           <div class="filters">
-            <label>Status
+            <label class="field compact">Status
               <select id="filter-status">
                 <option value="">Semua</option>
                 <option value="Open">Open</option>
@@ -80,7 +120,7 @@
                 <option value="Resolved">Resolved</option>
               </select>
             </label>
-            <label>Prioritas
+            <label class="field compact">Prioritas
               <select id="filter-priority">
                 <option value="">Semua</option>
                 <option value="Low">Low</option>
@@ -88,15 +128,22 @@
                 <option value="High">High</option>
               </select>
             </label>
-            <button type="button" id="refresh">Muat Ulang</button>
+            <button type="button" id="refresh" class="btn secondary">Muat ulang</button>
           </div>
         </div>
+
         <div class="table-wrap">
           <table>
             <thead>
               <tr>
-                <th>ID</th><th>Kendala</th><th>Pelapor</th><th>Unit</th>
-                <th>Prioritas</th><th>Status</th><th>Ditangani Oleh</th><th>Aksi</th>
+                <th scope="col">ID</th>
+                <th scope="col">Kendala</th>
+                <th scope="col">Pelapor</th>
+                <th scope="col">Unit</th>
+                <th scope="col">Prioritas</th>
+                <th scope="col">Status</th>
+                <th scope="col">Ditangani</th>
+                <th scope="col">Aksi</th>
               </tr>
             </thead>
             <tbody id="ticket-rows">
@@ -108,7 +155,7 @@
     </div>
   </main>
 
-  <footer>Hosted lewat Nginx · Backend Flask + auth token · Data di Docker Named Volume</footer>
-  <script src="app.js?v=4"></script>
+  <footer class="footer">Nginx · Flask + auth token · Docker Named Volume</footer>
+  <script src="app.js?v=7"></script>
 </body>
 </html>
