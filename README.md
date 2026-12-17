@@ -147,6 +147,16 @@ curl -i http://localhost:8081/health
 # http://localhost:8081
 ```
 
+### Akses dari laptop / luar VM
+
+| Cara | URL | Keterangan |
+|---|---|---|
+| Lewat WireGuard VPN | `http://172.20.0.29:8081` | Paling cepat & stabil, langsung ke IP privat VM |
+| URL publik (Cloudflare quick tunnel) | `https://sizes-nevertheless-zus-palm.trycloudflare.com` | Bisa dibuka tanpa VPN; cocok untuk demo ke dosen/teman |
+| SSH port-forward | `ssh -L 8081:localhost:8081 ubuntu@172.20.0.29` | Buka `http://localhost:8081` di laptop |
+
+> Quick tunnel bersifat sementara. Jika URL berubah, jalankan ulang `cloudflared tunnel --url http://127.0.0.1:8081` dan perbarui daftar URL di atas.
+
 Perintah penskalaan & pengujian:
 
 ```bash
