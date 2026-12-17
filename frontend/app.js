@@ -13,8 +13,6 @@ const els = {
   statusFilter: document.getElementById("filter-status"),
   priorityFilter: document.getElementById("filter-priority"),
   refresh: document.getElementById("refresh"),
-  health: document.getElementById("health"),
-  healthText: document.getElementById("health-text"),
   loginCard: document.getElementById("login-card"),
   loginForm: document.getElementById("login-form"),
   loginUsername: document.getElementById("login-username"),
@@ -89,20 +87,6 @@ function renderActions(t) {
       ${t.status === "Open" ? "Mulai" : "Selesai"}
     </button>
     <button class="danger" data-delete="${escapeHtml(t.id)}">Hapus</button>`;
-}
-
-async function loadHealth() {
-  try {
-    const res = await fetch(API + "/health");
-    const body = await res.json();
-    els.health.classList.add("ok");
-    els.health.classList.remove("bad");
-    els.healthText.textContent = `Layanan aktif · container ${body.container_id.slice(0, 12)}`;
-  } catch (_) {
-    els.health.classList.add("bad");
-    els.health.classList.remove("ok");
-    els.healthText.textContent = "Layanan tidak tersedia";
-  }
 }
 
 async function loadTickets() {
@@ -217,8 +201,6 @@ els.priorityFilter.addEventListener("change", loadTickets);
 els.refresh.addEventListener("click", loadTickets);
 
 async function init() {
-  loadHealth();
-  setInterval(loadHealth, 15000);
   if (!token) { showLogin(); return; }
   try {
     const { body } = await api("/me");
