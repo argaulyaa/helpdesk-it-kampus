@@ -1,3 +1,6 @@
+/* Pastikan atribut hidden selalu menang atas aturan display di bawah. */
+[hidden] { display: none !important; }
+
 :root {
   --bg: #0f172a;
   --card: #1e293b;
