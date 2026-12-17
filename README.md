@@ -236,8 +236,9 @@ Distribusi **10 : 10** membuktikan Nginx Round Robin membagi traffic secara mera
 - **Build manual:** `SUCCESS` (keempat stage hijau).
 - **Pemicu otomatis:** GitHub Push Trigger dipasang pada job, dengan fallback `SCM polling` tiap menit (`H/1 * * * *`) agar `git push` tetap memicu deploy otomatis bila tunnel publik sedang tidak tersedia.
 - **Webhook GitHub terdaftar** (hook ID `725913017`, event `push`) ke `https://approval-mirrors-dam-airport.trycloudflare.com/github-webhook/`.
-- Pembuktian trigger otomatis: build **#1** dijalankan manual, build **#2** dipicu oleh event webhook (`SCM changes detected in helpdesk-uas. Triggering #2`) dan berakhir `SUCCESS`. Karena jalur tunnel publik sedang terblokir dari VM, event push disimulasikan dengan payload asli lewat `bash tests/simulate_webhook.sh`.
-- Jika URL tunnel berganti saat demo, perbarui webhook di GitHub (`Settings → Webhooks → Edit`) atau daftarkan ulang dengan API. Endpoint Jenkins tetap `<host>:8090/github-webhook/`.
+- Pembuktian trigger otomatis: build **#1** manual, build **#2** dipicu webhook (`SCM changes detected in helpdesk-uas. Triggering #2`), build **#3** oleh SCM polling — semuanya `SUCCESS`.
+- **Tunnel publik sudah diverifikasi aktif:** `https://approval-mirrors-dam-airport.trycloudflare.com/login` mengembalikan halaman login Jenkins dari luar VM. Webhook dari internet tercatat di log Jenkins sebagai `Received PushEvent ... Poked helpdesk-uas`.
+- Catatan pemecahan masalah: tunnel sempat gagal karena koneksi edge Cloudflare belum terdaftar (log: `lookup region1.v2.argotunnel.com: i/o timeout` dan `failed to accept QUIC stream`). Setelah cloudflared kembali `Registered tunnel connection`, endpoint publik langsung bisa diakses. Quick tunnel tidak permanen — jika URL berganti, perbarui webhook di GitHub (`Settings → Webhooks → Edit`). Endpoint Jenkins tetap `<host>:8090/github-webhook/`.
 
 > Simulasi webhook lokal: `bash tests/simulate_webhook.sh` (mengirim header `X-GitHub-Event: push` + payload lengkap termasuk `pusher`).
 
