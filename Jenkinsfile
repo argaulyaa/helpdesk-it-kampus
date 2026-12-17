@@ -20,7 +20,7 @@ pipeline {
 
         stage('Syntax & Integrity Test') {
             steps {
-                sh 'python3 -m py_compile backend/app.py backend/db.py backend/test_app.py'
+                sh 'python3 -m py_compile backend/app.py backend/auth.py backend/db.py backend/test_app.py'
                 sh 'docker compose config --quiet'
             }
         }

@@ -18,6 +18,9 @@ services:
     # Sengaja TIDAK ada `ports:` agar --scale backend=N tidak bentrok port host.
     expose:
       - "5000"
+    # Sama untuk semua replika -> token tetap valid meski request pindah container.
+    environment:
+      - SECRET_KEY=uas-helpdesk-secret-2026
     volumes:
       - it-helpdesk-data:/data
     networks:

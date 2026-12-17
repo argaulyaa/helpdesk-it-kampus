@@ -47,6 +47,12 @@ def init_db():
         )
         conn.execute("CREATE INDEX IF NOT EXISTS idx_tickets_status ON tickets(status)")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_tickets_priority ON tickets(priority)")
+
+        # Migrasi ringan untuk database yang sudah ada sebelum fitur auth.
+        columns = {row[1] for row in conn.execute("PRAGMA table_info(tickets)").fetchall()}
+        if "created_by" not in columns:
+            conn.execute("ALTER TABLE tickets ADD COLUMN created_by TEXT NOT NULL DEFAULT ''")
+
         conn.commit()
     finally:
         conn.close()
@@ -56,7 +62,7 @@ def _dict(row):
     return dict(row) if row is not None else None
 
 
-def list_tickets(status=None, priority=None):
+def list_tickets(status=None, priority=None, created_by=None):
     conn = connect()
     try:
         sql = "SELECT * FROM tickets"
@@ -67,6 +73,9 @@ def list_tickets(status=None, priority=None):
         if priority:
             clauses.append("priority = ?")
             params.append(priority)
+        if created_by:
+            clauses.append("created_by = ?")
+            params.append(created_by)
         if clauses:
             sql += " WHERE " + " AND ".join(clauses)
         sql += " ORDER BY created_at DESC, id DESC"
@@ -105,8 +114,8 @@ def create_ticket(data, handled_by):
         ticket_id = _next_id(conn)
         conn.execute(
             "INSERT INTO tickets "
-            "(id, title, reporter, unit, priority, status, created_at, handled_by) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            "(id, title, reporter, unit, priority, status, created_at, handled_by, created_by) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 ticket_id,
                 data["title"],
@@ -116,6 +125,7 @@ def create_ticket(data, handled_by):
                 "Open",
                 utcnow(),
                 handled_by,
+                data["created_by"],
             ),
         )
         conn.commit()

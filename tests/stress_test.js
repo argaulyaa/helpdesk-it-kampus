@@ -2,7 +2,6 @@ import http from 'k6/http';
 import { check } from 'k6';
 
 const BASE = __ENV.BASE_URL || 'http://localhost:8081';
-// Bisa diturunkan lewat MAX_VUS bila VM lab sedang dibebani proses lain.
 const MAX = Number(__ENV.MAX_VUS || 50);
 
 // Ramp-up Virtual Users sesuai ketentuan UAS Bagian 2D.
@@ -19,10 +18,24 @@ export const options = {
   },
 };
 
-// Dominan GET agar mengukur kapasitas baca; POST tidak dipakai sebagai beban
-// utama supaya hasil tidak dipengaruhi kontensi penulisan SQLite.
-export default function () {
-  const list = http.get(`${BASE}/api/tickets`);
+// Login sekali per VU sebelum pengujian; token dipakai untuk GET /tickets.
+export function setup() {
+  const res = http.post(
+    `${BASE}/api/login`,
+    JSON.stringify({ username: 'reporter', password: 'reporter123' }),
+    { headers: { 'Content-Type': 'application/json' } }
+  );
+  check(res, { 'login status 200': (r) => r.status === 200 });
+  return { token: res.json('token') };
+}
+
+export default function (data) {
+  const headers = {
+    'Content-Type': 'application/json',
+    Authorization: `Bearer ${data.token}`,
+  };
+
+  const list = http.get(`${BASE}/api/tickets`, { headers });
   check(list, {
     'GET /tickets status 200': (r) => r.status === 200,
     'X-Handled-By hadir': (r) => r.headers['X-Handled-By'] !== undefined,

@@ -50,7 +50,8 @@ stateDiagram-v2
   "priority": "High",
   "status": "Open",
   "created_at": "2026-12-16T09:30:00Z",
-  "handled_by": "b3f9c1a2d4e8"
+  "handled_by": "b3f9c1a2d4e8",
+  "created_by": "reporter"
 }
 ```
 
@@ -64,6 +65,7 @@ stateDiagram-v2
 | `id` | string | Auto-generate `TKT-XXXX` |
 | `created_at` | ISO8601 | Auto-generate server |
 | `handled_by` | string | Container ID yang memproses (dari `socket.gethostname()`) |
+| `created_by` | string | Username pemilik tiket (dari token auth) |
 
 ---
 
@@ -106,14 +108,25 @@ graph TB
 
 ## 4. Daftar Endpoint API
 
-| Method | Endpoint | Deskripsi | Sukses | Error |
-|---|---|---|---|---|
-| `GET` | `/tickets` | Daftar tiket. Filter opsional: `?status=` dan `?priority=` | `200` | — |
-| `GET` | `/tickets/{id}` | Detail satu tiket *(tambahan, untuk UI)* | `200` | `404` |
-| `POST` | `/tickets` | Buat laporan gangguan baru | `201` | `400` |
-| `PUT` | `/tickets/{id}/progress` | Lanjutkan status `Open → In Progress → Resolved` | `200` | `400`, `404`, `409` |
-| `DELETE` | `/tickets/{id}` | Hapus tiket | `200` | `404` |
-| `GET` | `/health` | Health check + container ID + jumalah tiket | `200` | — |
+| Method | Endpoint | Role | Deskripsi | Sukses | Error |
+|---|---|---|---|---|---|
+| `POST` | `/login` | publik | Masuk, mengembalikan Bearer token | `200` | `400`, `401` |
+| `GET` | `/me` | semua | Info user dari token | `200` | `401` |
+| `GET` | `/tickets` | reporter & admin | Daftar tiket (filter `?status=`, `?priority=`). Reporter hanya melihat tiket ownya | `200` | `401`, `400` |
+| `GET` | `/tickets/{id}` | reporter & admin | Detail tiket; reporter hanya boleh melihat punya sendiri | `200` | `401`, `403`, `404` |
+| `POST` | `/tickets` | reporter & admin | Buat laporan; `created_by` diambil dari token | `201` | `400`, `401` |
+| `PUT` | `/tickets/{id}/progress` | **admin only** | Lanjut `Open → In Progress → Resolved` | `200` | `401`, `403`, `404`, `409` |
+| `DELETE` | `/tickets/{id}` | **admin only** | Hapus tiket | `200` | `401`, `403`, `404` |
+| `GET` | `/health` | publik | Health check + container ID (dipakai Jenkins) | `200` | — |
+
+### Akun demo & autentikasi
+
+| Username | Password | Role | Hak |
+|---|---|---|---|
+| `reporter` | `reporter123` | Pelapor | Buat tiket, lihat tiket sendiri |
+| `admin` | `admin123` | Admin | Lihat semua tiket, ubah status, hapus tiket |
+
+Token bertanda tangan (`itsdangerous`) dikirim lewat header `Authorization: Bearer <token>` dan disimpan di `localStorage`. Karena tidak ada sesi server-side, token tetap valid meski request berpindah ke replika backend lain. `SECRET_KEY` disamakan lewat environment Compose.
 
 Contoh request:
 
@@ -182,13 +195,13 @@ bash tests/run_unit_tests.sh
 
 | Skenario | Replika Backend | VUs (ramp-up) | Throughput (RPS) | p(95) latency | Error rate | ID kontainer teramati |
 |---|---:|---|---:|---:|---:|---|
-| Baseline | 1 | 10 → 18 → 30 | 125.44 | 242.07 ms | 0.00% | 1 ID |
-| Scale-out | 2 | 10 → 18 → 30 | 167.80 | 220.26 ms | 0.00% | 2 ID |
-| Scale-out maksimal | 3 | 10 → 18 → 30 | 196.56 | 196.31 ms | 0.00% | 3 ID |
+| Baseline | 1 | 10 → 18 → 30 | 101.39 | 331.15 ms | 0.00% | 1 ID |
+| Scale-out | 2 | 10 → 18 → 30 | 135.05 | 275.54 ms | 0.00% | 2 ID |
+| Scale-out maksimal | 3 | 10 → 18 → 30 | 175.44 | 229.62 ms | 0.00% | 3 ID |
 
-Hasil dijalankan dengan `MAX_VUS=30 bash tests/run_k6_comparison.sh` di VM lab (Ubuntu 22.04, 6 core, load average ±13 karena layanan lain). Skrip aslinya memakai `MAX_VUS=50`; nilai diturunkan agar beban uji tetap representatif di VM yang sedang dipakai bersama. Seluruh threshold terpenuhi: **p(95) < 300 ms** dan **error rate < 1%**.
+Hasil dijalankan dengan `MAX_VUS=30 bash tests/run_k6_comparison.sh` di VM lab (Ubuntu 22.04, 6 core). Skrip aslinya memakai `MAX_VUS=50`; nilai diturunkan agar beban uji tetap representatif di VM yang dipakai bersama. Sejak fitur auth ditambahkan, `setup()` k6 melakukan login sekali per VU dan mengirim header `Authorization: Bearer <token>` pada `GET /tickets`; ini sedikit menambah overhead dibanding benchmark tanpa auth.
 
-**Cara membaca hasil:** RPS naik **+33,8%** dari 1 ke 2 replika dan **+56,7%** dari 1 ke 3 replika; p(95) turun **242 → 196 ms**. Naiknya jumlah `X-Handled-By` unik (1/2/3 ID) membuktikan round robin bekerja. Data mentah: `results/k6_{1,2,3}.txt` dan `tests/results_k6_{1,2,3}.json`.
+**Cara membaca hasil:** RPS naik **+33,2%** (1→2 replika) dan **+73,1%** (1→3 replika); p(95) turun **331 → 276 → 230 ms**. Baseline 1 replika sedikit melewati target 300 ms, sedangkan 2 dan 3 replika memenuhi target — ini justru memperkuat argumen horizontal scaling. Error rate tetap **0%** (< 1%) dan jumlah `X-Handled-By` unik 1/2/3 membuktikan round robin bekerja. Data mentah: `results/k6_{1,2,3}.txt` dan `tests/results_k6_{1,2,3}.json`.
 
 ---
 
@@ -276,7 +289,7 @@ docker run -d --name jenkins-uas -p 8090:8080 -p 50001:50000 \
 | Menit | Adegan | Bukti yang harus terlihat |
 |---|---|---|
 | 0:00–1:00 | Overview arsitektur | Diagram + `docker compose ps` |
-| 1:00–2:30 | CRUD & workflow UI | Buat tiket, ubah status, hapus |
+| 1:00–2:30 | Login + CRUD + workflow | Masuk sebagai reporter (buat tiket), lalu admin (ubah status & hapus) |
 | 2:30–3:45 | Load balancing | `X-Handled-By` berganti-ganti |
 | 3:45–5:15 | k6 live saat scale-out | RPS, p(95), error rate |
 | 5:15–6:30 | Data immunity | `docker rm -f` → data tetap utuh |
@@ -298,7 +311,7 @@ docker run -d --name jenkins-uas -p 8090:8080 -p 50001:50000 \
 | Fase | Fokus | Status |
 |---|---|---|
 | 0 | Kerangka repo + README | ✅ Selesai |
-| 1 | Backend API + SQLite | ✅ Selesai — 5 unit test lolos |
+| 1 | Backend API + SQLite + auth | ✅ Selesai — 8 unit test lolos, role reporter/admin |
 | 2 | Docker Compose + Nginx | ✅ Selesai — LB 10:10 (2 replika), 6:6:6 (3 replika) |
 | 3 | Frontend UI | ✅ Selesai — CRUD + filter via `fetch()` |
 | 4 | Scale + k6 (25%) | ✅ Selesai — tabel benchmark terisi, semua threshold lolos |

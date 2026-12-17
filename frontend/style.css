@@ -124,4 +124,30 @@ tr:hover td { background: rgba(56, 189, 248, 0.05); }
 .host { font-family: ui-monospace, monospace; font-size: 0.75rem; color: var(--muted); }
 .actions { display: flex; gap: 6px; white-space: nowrap; }
 
+.header-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+
+.user-panel {
+  display: flex; align-items: center; gap: 10px;
+  padding: 7px 10px 7px 14px; border: 1px solid var(--line);
+  border-radius: 999px; font-size: 0.8rem; color: var(--text);
+}
+.user-panel button { padding: 5px 10px; font-size: 0.75rem; }
+
+.login-card { max-width: 620px; margin: 40px auto; }
+.login-card .grid { margin-bottom: 14px; }
+.hint { color: var(--muted); font-size: 0.78rem; margin: 14px 0 0; }
+.hint code { background: #0f172a; padding: 2px 6px; border-radius: 4px; color: var(--accent); }
+
+.role-note {
+  margin: 0 0 18px;
+  padding: 10px 14px;
+  border-left: 3px solid var(--accent);
+  background: #16233b;
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.muted { color: var(--muted); }
+
 footer { text-align: center; padding: 20px; color: var(--muted); font-size: 0.75rem; }
