@@ -252,26 +252,21 @@ Distribusi **10 : 10** membuktikan Nginx Round Robin membagi traffic secara mera
 
 **Implementasi di VM lab:**
 
-- Jenkins berjalan sebagai container `jenkins-uas` di **`http://localhost:8090`** (Jenkins lama di `8080` tetap aktif). Job bernama **`helpdesk-uas`**, pipeline diambil dari `Jenkinsfile` pada branch `main`.
+- Jenkins berjalan sebagai container `jenkins-uas`. Job bernama **`helpdesk-uas`**, pipeline diambil dari `Jenkinsfile` branch `main`.
+- **Akses dibatasi hanya lewat WireGuard:** port container bind ke `172.20.0.29:8090` (bukan `0.0.0.0`), jadi buka dari laptop dengan `http://172.20.0.29:8090/login`. Port agent `50001` tidak diekspos.
+- Tunnel publik Cloudflare untuk Jenkins **sudah dimatikan** — URL `trycloudflare.com` tidak lagi merespons. Webhook GitHub (ID `725913017`) juga **dinonaktifkan** agar GitHub tidak mengirim delivery ke alamat yang sudah mati.
+- Dampak: pemicu otomatis sekarang memakai **SCM polling tiap menit** (`H/1 * * * *`). Setiap `git push` ke `main` tetap memicu deploy otomatis tanpa intervensi manual, hanya saja melalui polling, bukan webhook.
 - PAT tersimpan sebagai Jenkins credential ber-ID `github-pat` (tidak ditulis di repo).
 - Compose memakai `COMPOSE_PROJECT_NAME=helpdesk-it-kampus` agar workspace Jenkins memakai stack & named volume yang sama dengan deployment lokal.
 - Health check memakai `http://host.docker.internal:8081/health` karena Jenkins berada di dalam container.
-- **Build manual:** `SUCCESS` (keempat stage hijau).
-- **Pemicu otomatis:** GitHub Push Trigger dipasang pada job, dengan fallback `SCM polling` tiap menit (`H/1 * * * *`) agar `git push` tetap memicu deploy otomatis bila tunnel publik sedang tidak tersedia.
-- **Webhook GitHub terdaftar** (hook ID `725913017`, event `push`) ke `https://approval-mirrors-dam-airport.trycloudflare.com/github-webhook/`.
-- Pembuktian trigger otomatis: build **#1** manual, build **#2** dipicu webhook (`SCM changes detected in helpdesk-uas. Triggering #2`), build **#3** oleh SCM polling — semuanya `SUCCESS`.
-- **Tunnel publik terverifikasi aktif:** `https://approval-mirrors-dam-airport.trycloudflare.com/login` mengembalikan halaman login Jenkins dari luar VM (diuji dari mesin terpisah).
-- **Bukti akhir CI/CD:** build **#4** dipicu POST webhook dari internet (`HTTP 200` → `Triggering #4` → `SUCCESS`). Buktinya paling kuat: commit `cb7e73a` dikirim GitHub, webhook **asli** dari IP GitHub `9.234.98.161` diterima Jenkins (`Received PushEvent ... Poked helpdesk-uas` → `Triggering #5`), dan build **#5 `SUCCESS`** dengan `Cause: Started by GitHub push by argaulyaa`. Artinya alur `git push → GitHub webhook → Jenkins auto-deploy` berfungsi tanpa intervensi manual.
-- **Akar masalah tunnel:** cloudflared sempat gagal mendaftarkan koneksi edge — log menunjukkan `lookup region1.v2.argotunnel.com: i/o timeout`, `failed to accept QUIC stream: timeout`, dan saat provision awal `quick tunnel provisioning failed with status 429` (rate limit). Setelah cloudflared reconnect dan mencatat `Registered tunnel connection`, URL publik langsung merespons 200. Bukan masalah di Jenkins atau `nginx.conf`.
-- Quick tunnel bersifat sementara: jika URL berganti, perbarui webhook di GitHub (`Settings → Webhooks → Edit`). Endpoint Jenkins tetap `<host>:8090/github-webhook/`.
-
-> Simulasi webhook lokal: `bash tests/simulate_webhook.sh` (mengirim header `X-GitHub-Event: push` + payload lengkap termasuk `pusher`).
+- **Bukti historis webhook** (sebelum akses publik ditutup): build **#5** `SUCCESS` dengan `Cause: Started by GitHub push by argaulyaa`, webhook asli dari IP GitHub `9.234.98.161` diterima Jenkins (`Received PushEvent ... Triggering #5`). Build **#3** membuktikan SCM polling juga bekerja.
+- Simulasi webhook lokal masih tersedia lewat `bash tests/simulate_webhook.sh` (mengirim header `X-GitHub-Event: push` + payload lengkap termasuk `pusher`) ke `http://172.20.0.29:8090/github-webhook/`.
 
 Perintah menjalankan Jenkins container di VM:
 
 ```bash
 docker build -t jenkins-uas:local -f jenkins/Dockerfile jenkins
-docker run -d --name jenkins-uas -p 8090:8080 -p 50001:50000 \
+docker run -d --name jenkins-uas -p 172.20.0.29:8090:8080 \
   -e JENKINS_HOME=/home/ubuntu/jenkins-uas-home \
   -v /home/ubuntu/jenkins-uas-home:/home/ubuntu/jenkins-uas-home \
   -v /var/run/docker.sock:/var/run/docker.sock \
