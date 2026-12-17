@@ -275,26 +275,6 @@ input:focus, select:focus {
 .form-message { color: var(--success); font-size: 14px; }
 .form-message.error { color: var(--danger); }
 
-.credential-hint {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  margin-top: var(--space-6);
-  padding-top: var(--space-5);
-  border-top: 1px solid var(--border);
-  font-size: 13px;
-  color: var(--text-muted);
-}
-.credential-hint code {
-  padding: 3px 8px;
-  border-radius: 8px;
-  background: var(--bg-inset);
-  border: 1px solid var(--border);
-  color: var(--text);
-  font-size: 12px;
-}
-
 /* ── Buttons ──────────────────────────────────────────────────── */
 .btn {
   display: inline-flex;
