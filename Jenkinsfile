@@ -27,6 +27,8 @@ pipeline {
 
         stage('Build & Scale Deploy') {
             steps {
+                // Build dulu: kalau gagal, pipeline berhenti dan aplikasi lama tetap jalan.
+                sh 'docker compose build'
                 sh 'docker compose down --remove-orphans'
                 sh 'docker compose up -d --build --scale backend=2'
             }
