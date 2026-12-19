@@ -64,6 +64,13 @@ class TestHelpdeskAPI(unittest.TestCase):
         self.assertEqual(r.json["status"], "Open")
         self.assertEqual(r.json["created_by"], "reporter")
 
+    def test_non_string_fields_rejected(self):
+        h = self.login("reporter")
+        base = {"title": "Judul valid", "unit": "Lab A", "priority": "Low"}
+        for bad in ({"unit": None}, {"unit": {}}, {"title": 12345}):
+            r = self.client.post("/tickets", headers=h, json={**base, **bad})
+            self.assertEqual(r.status_code, 400, bad)
+
     def test_role_restrictions(self):
         reporter = self.login("reporter")
         admin = self.login("admin")

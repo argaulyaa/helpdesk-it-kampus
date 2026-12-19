@@ -114,9 +114,14 @@ def create_ticket():
     if not isinstance(payload, dict):
         return error("Body harus berupa JSON object", 400)
 
-    title = str(payload.get("title", "")).strip()
-    reporter = str(payload.get("reporter", "")).strip() or g.user["username"]
-    unit = str(payload.get("unit", "")).strip()
+    # Hanya terima teks; null/angka/objek jangan sampai tersimpan sebagai "None" atau "{}".
+    def text(key):
+        value = payload.get(key)
+        return value.strip() if isinstance(value, str) else ""
+
+    title = text("title")
+    reporter = text("reporter") or g.user["username"]
+    unit = text("unit")
     priority = payload.get("priority")
 
     if len(title) < 5:
