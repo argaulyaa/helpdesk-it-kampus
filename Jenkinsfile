@@ -34,7 +34,7 @@ pipeline {
 
         stage('Health Check Verification') {
             steps {
-                sh 'curl -fsS "$HEALTH_URL"'
+                sh 'curl -fsS --retry 10 --retry-delay 2 --retry-connrefused "$HEALTH_URL"'
             }
         }
     }
