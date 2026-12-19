@@ -18,7 +18,7 @@
 > **Catatan:** Jika kelompok beranggotakan 3 orang, gabungkan peran *Frontend* + *Dokumentasi*.  
 > **Wajib:** setiap anggota memiliki riwayat commit yang terverifikasi pada branch utama.
 
-**Tautan repositori GitHub:** `<ISI_DENGAN_URL_REPO_GITHUB>`
+**Tautan repositori GitHub:** https://github.com/argaulyaa/helpdesk-it-kampus
 
 ---
 
@@ -36,7 +36,7 @@ stateDiagram-v2
     Resolved --> [*]: DELETE /tickets/{id}
 ```
 
-- Relasi dua entitas dipenuhi melalui entitas **Ticket → Unit/Lokasi perangkat** (`unit`), yaitu setiap tiket menempel pada satu unit kampus (Lab R404, Perpustakaan, dll.).
+- Syarat "alur status / relasi 2 entitas" dipenuhi lewat **alur status** `Open → In Progress → Resolved`. `unit` adalah atribut tiket, bukan entitas terpisah.
 - Perubahan status **hanya** bisa dilakukan lewat endpoint `/progress` ( bukan lewat `PUT /tickets` sembarangan ), sehingga alur tetap terjamin.
 
 ### Kontrak data tiket
@@ -119,6 +119,8 @@ graph TB
 | `DELETE` | `/tickets/{id}` | **admin only** | Hapus tiket | `200` | `401`, `403`, `404` |
 | `GET` | `/health` | publik | Health check + container ID (dipakai Jenkins) | `200` | — |
 
+Dari luar (lewat Nginx), semua endpoint di atas memakai prefix `/api` (contoh: `/api/tickets`), kecuali `/health`.
+
 ### Akun demo & autentikasi
 
 | Username | Password | Role | Hak |
@@ -131,11 +133,17 @@ Token bertanda tangan (`itsdangerous`) dikirim lewat header `Authorization: Bear
 Contoh request:
 
 ```bash
-curl -X POST http://localhost:8081/tickets \
+TOKEN=$(curl -s -X POST http://localhost:8081/api/login \
   -H 'Content-Type: application/json' \
+  -d '{"username":"admin","password":"admin123"}' \
+  | sed -n 's/.*"token":"\([^"]*\)".*/\1/p')
+
+curl -X POST http://localhost:8081/api/tickets \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
   -d '{"title":"WiFi Lab R404 tidak bisa konek","reporter":"Mahasiswa A","unit":"Lab R404","priority":"High"}'
 
-curl -X PUT http://localhost:8081/tickets/TKT-0001/progress
+# Ganti TKT-0001 dengan id dari respons di atas
+curl -X PUT -H "Authorization: Bearer $TOKEN" http://localhost:8081/api/tickets/TKT-0001/progress
 ```
 
 ---
@@ -144,10 +152,10 @@ curl -X PUT http://localhost:8081/tickets/TKT-0001/progress
 
 **Prasyarat:** Docker Engine + Docker Compose Plugin, Git, dan (untuk CI/CD) Jenkins + akun GitHub.
 
-> **Catatan port:** VM lab sudah menjalankan Jenkins di port `8080`, maka aplikasi ini memakai port publik **`8081`** (`8081:80`). Panduan UAS hanya memberi contoh `8080:80`, jadi penggunaan `8081` tetap memenuhi syarat. Jenkins tetap di `8080`.
+> **Catatan port:** VM lab sudah menjalankan Jenkins di port `8080`, maka aplikasi ini memakai port publik **`8081`** (`8081:80`). Panduan UAS hanya memberi contoh `8080:80`, jadi penggunaan `8081` tetap memenuhi syarat. Jenkins untuk proyek ini berjalan di port `8090`.
 
 ```bash
-git clone <URL_REPO_GITHUB> helpdesk-it-kampus
+git clone https://github.com/argaulyaa/helpdesk-it-kampus.git
 cd helpdesk-it-kampus
 
 # Bangun image & jalankan klaster dengan 2 replika backend
@@ -210,16 +218,21 @@ Hasil dijalankan dengan `MAX_VUS=30 bash tests/run_k6_comparison.sh` di VM lab (
 ### 7.1 Persistensi data (Data Immunity)
 
 ```bash
-# 1. Buat tiket, catat ID-nya
-curl -X POST http://localhost:8081/tickets -H 'Content-Type: application/json' \
+# 1. Login, lalu buat tiket dan catat ID-nya
+TOKEN=$(curl -s -X POST http://localhost:8081/api/login \
+  -H 'Content-Type: application/json' \
+  -d '{"username":"admin","password":"admin123"}' \
+  | sed -n 's/.*"token":"\([^"]*\)".*/\1/p')
+curl -X POST http://localhost:8081/api/tickets \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
   -d '{"title":"Uji persistensi data","reporter":"Tim","unit":"Lab A","priority":"Low"}'
 
 # 2. Hapus paksa semua kontainer backend
-docker rm -f <backend-1> <backend-2>
+docker compose ps -q backend | xargs docker rm -f
 
 # 3. Bangun ulang & verifikasi data masih ada
 docker compose up -d --scale backend=2
-curl http://localhost:8081/tickets
+curl -H "Authorization: Bearer $TOKEN" http://localhost:8081/api/tickets
 ```
 
 ### 7.2 Pembuktian load balancing
@@ -248,19 +261,22 @@ Distribusi **10 : 10** membuktikan Nginx Round Robin membagi traffic secara mera
 | 1 | Checkout SCM | Tarik kode terbaru dari GitHub saat event `push` ke branch utama |
 | 2 | Syntax & Integrity Test | `python3 -m py_compile` + validasi `docker compose config`; pipeline **berhenti** jika galat |
 | 3 | Build & Scale Deploy | `docker compose up -d --build --scale backend=2` |
-| 4 | Health Check Verification | `curl -f http://localhost:8081/health` |
+| 4 | Health Check Verification | `curl -f http://localhost:8081/health` (retry sampai 10 kali) |
 
 **Implementasi di VM lab:**
 
 - Jenkins berjalan sebagai container `jenkins-uas`. Job bernama **`helpdesk-uas`**, pipeline diambil dari `Jenkinsfile` branch `main`.
 - **Akses dibatasi hanya lewat WireGuard:** port container bind ke `172.20.0.29:8090` (bukan `0.0.0.0`), jadi buka dari laptop dengan `http://172.20.0.29:8090/login`. Port agent `50001` tidak diekspos.
-- Tunnel publik Cloudflare untuk Jenkins **sudah dimatikan** — URL `trycloudflare.com` tidak lagi merespons. Webhook GitHub (ID `725913017`) juga **dinonaktifkan** agar GitHub tidak mengirim delivery ke alamat yang sudah mati.
-- Dampak: pemicu otomatis sekarang memakai **SCM polling tiap menit** (`H/1 * * * *`). Setiap `git push` ke `main` tetap memicu deploy otomatis tanpa intervensi manual, hanya saja melalui polling, bukan webhook.
+- **Login Jenkins wajib** (database user Jenkins; akses anonim dan sign up dimatikan).
+- **Pemicu otomatis lewat webhook GitHub.** Alurnya: GitHub → ngrok → proxy `127.0.0.1:8091` (`jenkins/webhook-proxy.conf`, hanya meneruskan `/github-webhook/`) → Jenkins. SCM polling dimatikan.
+- URL ngrok dapat berubah jika akun atau domain diganti; bila berubah, perbarui Payload URL webhook di GitHub.
+- Webhook ditandatangani (SHA-256). Secret disimpan sebagai Jenkins credential `github-webhook-secret`, tidak ditulis di repo.
+- VM ini memakai Cloudflare WARP agar ngrok bisa tersambung ke servernya.
 - PAT tersimpan sebagai Jenkins credential ber-ID `github-pat` (tidak ditulis di repo).
 - Compose memakai `COMPOSE_PROJECT_NAME=helpdesk-it-kampus` agar workspace Jenkins memakai stack & named volume yang sama dengan deployment lokal.
 - Health check memakai `http://host.docker.internal:8081/health` karena Jenkins berada di dalam container.
-- **Bukti historis webhook** (sebelum akses publik ditutup): build **#5** `SUCCESS` dengan `Cause: Started by GitHub push by argaulyaa`, webhook asli dari IP GitHub `9.234.98.161` diterima Jenkins (`Received PushEvent ... Triggering #5`). Build **#3** membuktikan SCM polling juga bekerja.
-- Simulasi webhook lokal masih tersedia lewat `bash tests/simulate_webhook.sh` (mengirim header `X-GitHub-Event: push` + payload lengkap termasuk `pusher`) ke `http://172.20.0.29:8090/github-webhook/`.
+- **Bukti historis webhook:** build **#5** `SUCCESS` dengan `Cause: Started by GitHub push by argaulyaa`, webhook asli dari IP GitHub `9.234.98.161` diterima Jenkins (`Received PushEvent ... Triggering #5`). Build **#3** membuktikan SCM polling juga bekerja.
+- `tests/simulate_webhook.sh` tidak menandatangani payload, jadi ditolak Jenkins selama shared secret aktif.
 
 Perintah menjalankan Jenkins container di VM:
 
@@ -306,9 +322,9 @@ docker run -d --name jenkins-uas -p 172.20.0.29:8090:8080 \
 | Fase | Fokus | Status |
 |---|---|---|
 | 0 | Kerangka repo + README | ✅ Selesai |
-| 1 | Backend API + SQLite + auth | ✅ Selesai — 8 unit test lolos, role reporter/admin |
+| 1 | Backend API + SQLite + auth | ✅ Selesai — 9 unit test lolos, role reporter/admin |
 | 2 | Docker Compose + Nginx | ✅ Selesai — LB 10:10 (2 replika), 6:6:6 (3 replika) |
 | 3 | Frontend UI | ✅ Selesai — CRUD + filter via `fetch()` |
-| 4 | Scale + k6 (25%) | ✅ Selesai — tabel benchmark terisi, semua threshold lolos |
+| 4 | Scale + k6 (25%) | ✅ Selesai — p(95) < 300 ms pada 2 dan 3 replika; 1 replika 331 ms |
 | 5 | Jenkins CI/CD | ✅ Selesai — 4 stage SUCCESS, auto-trigger aktif |
 | 6 | Dokumentasi + video | ⬜ Belum |
