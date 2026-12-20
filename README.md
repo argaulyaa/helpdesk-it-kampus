@@ -2,7 +2,7 @@
 
 > **Tugas Besar Akhir Semester (UAS)** — Mata Kuliah: Cloud Computing & Containerization  
 > **Topik 4:** Helpdesk Tiket Gangguan IT Kampus  
-> **Kelompok:** `[Nama Kelompok]` — Teknik Telekomunikasi, Telkom University, Semester 7
+> **Kelompok:** `E` — Teknik Telekomunikasi, Telkom University, Semester 7
 
 ---
 
@@ -10,10 +10,9 @@
 
 | No | Nama | NIM | Peran | Fokus Utama |
 |---:|---|---|---|---|
-| 1 | `[Nama Anggota 1]` | `[NIM]` | **Backend API & Database** | Flask REST API, workflow status, validasi, SQLite di named volume |
-| 2 | `[Nama Anggota 2]` | `[NIM]` | **Frontend UI** | HTML/CSS/Vanilla JS `fetch()`, form & daftar tiket |
-| 3 | `[Nama Anggota 3]` | `[NIM]` | **Docker, Nginx & k6** | `docker-compose.yml`, `nginx.conf`, load balancing, stress test |
-| 4 | `[Nama Anggota 4]` | `[NIM]` | **Jenkins CI/CD & Dokumentasi** | `Jenkinsfile`, PAT + webhook, README, video demo |
+| 1 | `Arga Ulya Abdurohman` | `101012300189` | **Backend API, Database & Jenkins CI/CD** | Flask REST API, workflow status, validasi, SQLite di named volume, `Jenkinsfile` |
+| 2 | `Mochammad Hakim Al Irsyad` | `101012300152` | **Frontend UI, Nginx & Webhook** | HTML/CSS/Vanilla JS `fetch()`, form & daftar tiket, `nginx.conf`, PAT + webhook |
+| 3 | `Sandrina Eka Putri` | `101012330279` | **Docker, k6 & Dokumentasi** | `docker-compose.yml`, load balancing, stress test, README, video demo |
 
 > **Catatan:** Jika kelompok beranggotakan 3 orang, gabungkan peran *Frontend* + *Dokumentasi*.  
 > **Wajib:** setiap anggota memiliki riwayat commit yang terverifikasi pada branch utama.
@@ -58,7 +57,7 @@ stateDiagram-v2
 | Field | Tipe | Aturan validasi |
 |---|---|---|
 | `title` | string | Wajib, minimal 5 karakter |
-| `reporter` | string | Wajib |
+| `reporter` | string | Opsional. Jika kosong atau bukan teks, diisi username dari token |
 | `unit` | string | Wajib |
 | `priority` | enum | `Low` / `Medium` / `High` |
 | `status` | enum | `Open` / `In Progress` / `Resolved` (dikelola sistem) |
@@ -112,7 +111,7 @@ graph TB
 |---|---|---|---|---|---|
 | `POST` | `/login` | publik | Masuk, mengembalikan Bearer token | `200` | `400`, `401` |
 | `GET` | `/me` | semua | Info user dari token | `200` | `401` |
-| `GET` | `/tickets` | reporter & admin | Daftar tiket (filter `?status=`, `?priority=`). Reporter hanya melihat tiket ownya | `200` | `401`, `400` |
+| `GET` | `/tickets` | reporter & admin | Daftar tiket (filter `?status=`, `?priority=`). Reporter hanya melihat tiket miliknya | `200` | `401`, `400` |
 | `GET` | `/tickets/{id}` | reporter & admin | Detail tiket; reporter hanya boleh melihat punya sendiri | `200` | `401`, `403`, `404` |
 | `POST` | `/tickets` | reporter & admin | Buat laporan; `created_by` diambil dari token | `201` | `400`, `401` |
 | `PUT` | `/tickets/{id}/progress` | **admin only** | Lanjut `Open → In Progress → Resolved` | `200` | `401`, `403`, `404`, `409` |
@@ -198,8 +197,7 @@ bash tests/run_unit_tests.sh
 
 ## 6. Benchmark Grafana k6 — 1 Replika vs N Replika
 
-> Target dari panduan: **p(95) < 300 ms**, **error rate < 1%**, dengan skenario *ramp-up Virtual Users*.  
-> Isi tabel ini setelah Fase 4 (results dari `tests/stress_test.js`).
+> Target dari panduan: **p(95) < 300 ms**, **error rate < 1%**, dengan skenario *ramp-up Virtual Users*.
 
 | Skenario | Replika Backend | VUs (ramp-up) | Throughput (RPS) | p(95) latency | Error rate | ID kontainer teramati |
 |---|---:|---|---:|---:|---:|---|
@@ -275,7 +273,7 @@ Distribusi **10 : 10** membuktikan Nginx Round Robin membagi traffic secara mera
 - PAT tersimpan sebagai Jenkins credential ber-ID `github-pat` (tidak ditulis di repo).
 - Compose memakai `COMPOSE_PROJECT_NAME=helpdesk-it-kampus` agar workspace Jenkins memakai stack & named volume yang sama dengan deployment lokal.
 - Health check memakai `http://host.docker.internal:8081/health` karena Jenkins berada di dalam container.
-- **Bukti historis webhook:** build **#5** `SUCCESS` dengan `Cause: Started by GitHub push by argaulyaa`, webhook asli dari IP GitHub `9.234.98.161` diterima Jenkins (`Received PushEvent ... Triggering #5`). Build **#3** membuktikan SCM polling juga bekerja.
+- **Bukti historis webhook:** build **#5** `SUCCESS` dengan `Cause: Started by GitHub push by argaulyaa`, webhook asli dari IP GitHub `9.234.98.161` diterima Jenkins (`Received PushEvent ... Triggering #5`). Build **#3** membuktikan SCM polling juga bekerja. Konfigurasi saat ini (ngrok, webhook bertanda tangan) terbukti pada build #16: Started by GitHub push by MochammadHakim, 4 stage SUCCESS.
 - `tests/simulate_webhook.sh` tidak menandatangani payload, jadi ditolak Jenkins selama shared secret aktif.
 
 Perintah menjalankan Jenkins container di VM:
