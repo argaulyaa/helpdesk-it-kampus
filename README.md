@@ -2,7 +2,7 @@
 
 > **Tugas Besar Akhir Semester (UAS)** — Mata Kuliah: Cloud Computing & Containerization  
 > **Topik 4:** Helpdesk Tiket Gangguan IT Kampus  
-> **Kelompok:** `E` — Teknik Telekomunikasi, Telkom University, Semester 7
+> **Kelompok:** `E`
 
 ---
 
